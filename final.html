@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>الدخول النهائي</title>
+<style>
+  body{margin:0;font-family:Tahoma,Arial;background:linear-gradient(135deg,#8b5cf6,#06b6d4);min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .card{width:380px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:24px}
+  .status{padding:10px;border-radius:10px;margin:10px 0;text-align:center}
+  .pending{background:#f5f3ff;color:#4c1d95;border:1px dashed #8b5cf6}
+  .approved{background:#ecfdf5;color:#065f46;border:1px dashed #10b981}
+  .rejected{background:#fef2f2;color:#991b1b;border:1px dashed #ef4444}
+  input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px}
+  button{width:100%;padding:12px;margin-top:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+  button[disabled]{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>🧾 الدخول النهائي</h2>
+    <p>ادخل رقمك عشان نتحقق من حالة حسابك:</p>
+    <input id="phone" placeholder="رقم الهاتف" />
+    <button onclick="check()">تحقق</button>
+    <div id="box" class="status" style="display:none"></div>
+    <button id="startBtn" disabled onclick="goQuiz()">ابدأ المسابقة</button>
+  </div>
+
+<script>
+function check(){
+  const phone = document.getElementById('phone').value.trim();
+  if(!phone){alert('اكتب رقمك'); return;}
+  const players = JSON.parse(localStorage.getItem('players')||'[]');
+  const p = players.find(x=>x.phone===phone);
+  const box = document.getElementById('box');
+  const btn = document.getElementById('startBtn');
+  if(!p){ box.style.display='block'; box.className='status rejected'; box.innerText='❌ غير مسجل'; btn.disabled=true; return; }
+
+  localStorage.setItem('currentPhone',phone);
+
+  if(p.approved===true){
+    box.style.display='block'; box.className='status approved'; box.innerText='✅ تم قبولك! يمكنك البدء الآن';
+    btn.disabled=false;
+  }else if(p.approved==='rejected'){
+    box.style.display='block'; box.className='status rejected'; box.innerText='❌ تم رفض الطلب';
+    btn.disabled=true;
+  }else{
+    box.style.display='block'; box.className='status pending'; box.innerText='⏳ في انتظار موافقة الأدمن';
+    btn.disabled=true;
+  }
+}
+function goQuiz(){ location.href='quiz.html'; }
+</script>
+</body>
+</html>

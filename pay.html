@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>تأكيد الدفع</title>
+<style>
+  body{margin:0;font-family:Tahoma,Arial;background:linear-gradient(135deg,#f59e0b,#ef4444);min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .card{width:380px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:24px}
+  .price{background:#fff7ed;border:1px dashed #f59e0b;color:#b45309;padding:10px;border-radius:10px;margin:10px 0}
+  .cash{background:#fef2f2;border:1px dashed #ef4444;color:#991b1b;padding:10px;border-radius:10px;margin:10px 0;font-weight:bold;text-align:center;font-size:18px}
+  label{font-weight:bold;margin:10px 0 6px;display:block}
+  input,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px}
+  button{width:100%;padding:12px;margin-top:16px;border:0;border-radius:12px;background:#ef4444;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+  .muted{text-align:center;color:#555;margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>💳 خطوة الدفع</h2>
+    <div class="price">سعر الاشتراك: <b>35 جنيه</b></div>
+    <div class="cash">رقم الكاش: <span id="cashnum">01044101582</span></div>
+    <label>رقم الهاتف الذي حوّلت منه</label>
+    <input id="payer" placeholder="اكتب رقم تحويل الكاش" />
+    <label>ملاحظات (اختياري)</label>
+    <textarea id="note" rows="3" placeholder="مثال: وقت التحويل / آخر 4 أرقام من العملية"></textarea>
+    <button onclick="confirmPay()">تأكيد الاشتراك</button>
+    <div class="muted">بعد التأكيد هتروح لصفحة الدخول النهائية. زر "ابدأ المسابقة" يفتح بعد موافقة الأدمن.</div>
+  </div>
+
+<script>
+function confirmPay(){
+  const payer = document.getElementById('payer').value.trim();
+  const note  = document.getElementById('note').value.trim();
+  const phone = localStorage.getItem('currentPhone');
+  if(!phone){ alert('ارجع للتسجيل الأول'); location.href='index.html'; return; }
+  if(!payer){ alert('من فضلك اكتب رقم التحويل'); return; }
+
+  const players = JSON.parse(localStorage.getItem('players')||'[]');
+  const i = players.findIndex(p=>p.phone===phone);
+  if(i===-1){ alert('لا يوجد لاعب مسجل'); location.href='index.html'; return; }
+
+  players[i].payment = {payer, note, amount:35, to:'01044101582', time:Date.now()};
+  players[i].approved = false; // لسه مستني موافقة
+  localStorage.setItem('players',JSON.stringify(players));
+
+  alert('✅ تم إرسال طلبك للأدمن. انتقل لصفحة الدخول النهائية.');
+  location.href='final.html';
+}
+</script>
+</body>
+</html>

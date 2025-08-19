@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>المسابقة</title>
+<style>
+  body{margin:0;font-family:Tahoma,Arial;background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  .wrap{max-width:820px;width:100%}
+  .top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{background:#1f2937;border-radius:999px;padding:8px 14px}
+  .card{background:#111827;border:1px solid #374151;border-radius:16px;padding:18px}
+  .q{font-size:18px;margin:0 0 12px}
+  .opts{display:grid;gap:8px}
+  .opts button{text-align:right;border:1px solid #374151;background:#0b1220;color:#fff;padding:12px;border-radius:10px;cursor:pointer}
+  .opts button.correct{border-color:#10b981}
+  .opts button.wrong{border-color:#ef4444}
+  .next{margin-top:12px;display:flex;gap:8px}
+  .next button{border:0;background:#2563eb;color:#fff;padding:10px 14px;border-radius:10px;cursor:pointer}
+  .disabled{opacity:.5;pointer-events:none}
+  .win{background:#052e1b;border:1px solid #10b981;padding:12px;border-radius:10px;margin-top:12px}
+  .lose{background:#3b0d0d;border:1px solid #ef4444;padding:12px;border-radius:10px;margin-top:12px}
+  input{width:100%;padding:10px;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;margin-top:8px}
+  .save{background:#10b981!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="pill">⏱️ الوقت: <span id="time">45:00</span></div>
+    <div class="pill">❌ الأخطاء: <span id="wrong">0</span>/3</div>
+    <div class="pill">✅ الصحيحة: <span id="score">0</span></div>
+    <div class="pill">📄 السؤال: <span id="idx">1</span>/50</div>
+  </div>
+
+  <div class="card">
+    <div id="qtext" class="q"></div>
+    <div id="opts" class="opts"></div>
+    <div class="next">
+      <button id="nextBtn" class="disabled" onclick="nextQ()">التالي</button>
+      <button onclick="quit()">خروج</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+// تحميل اللاعب الحالي
+const phone = localStorage.getItem('currentPhone');
+if(!phone){ alert('ارجع للدخول النهائي'); location.href='final.html'; }
+
+// 50 سؤال (مختصرين وصعبين نسبياً)
+const questions = [
+  {q:"أول من قاس محيط الأرض بدقة تقريبية؟",o:["إراتوستينس","بطليموس","أرشميدس","طاليس"],a:0},
+  {q:"العنصر الأكثر وفرة في الكون؟",o:["الهيدروجين","الهليوم","الأكسجين","الكربون"],a:0},
+  {q:"عدد الكروموسومات عند الإنسان؟",o:["44","46","48","42"],a:1},
+  {q:"أصغر وحدة قياس للبيانات؟",o:["بايت","بت","كِيلوبايت","ميجابايت"],a:1},
+  {q:"عاصمة كازاخستان الحالية؟",o:["ألماتي","أستانا","نور سلطان","قاراغاندا"],a:1},
+  {q:"المادة التي تفرزها النحل لتغذية الملكة؟",o:["العسل","حبوب اللقاح","الهلام الملكي","الشمع"],a:2},
+  {q:"أسرع كائن بحري؟",o:["سمكة شراعية","تونة","قرش ماكو","دلفين"],a:0},
+  {q:"مكتشف الجرثومة المسببة للسل؟",o:["باستور","روبرت كوخ","فليمنغ","لويس"],a:1},
+  {q:"أقرب كوكب للشمس؟",o:["الزهرة","عطارد","المريخ","الأرض"],a:1},
+  {q:"أكبر بحيرة عذبة حجماً؟",o:["بحيرة سوبيريور","بايكال","فيكتوريا","تانغانويقا"],a:1},
+  {q:"مخترع لغة C؟",o:["دينيس ريتشي","كين تومسون","بريان كيرنيغان","جيمس غوسلينغ"],a:0},
+  {q:"الغاز المسؤول عن الاحتباس الحراري أكثر تأثيراً؟",o:["CO2","الميثان","N2O","الأوزون"],a:1},
+  {q:"عدد أضلاع الشكل الخماسي؟",o:["4","5","6","7"],a:1},
+  {q:"أكبر صحراء في العالم؟",o:["العربية","القطبية الجنوبية","الأسترالية","الصحرا الكبرى"],a:1},
+  {q:"الدولة صاحبة أطول سور دفاعي تاريخياً؟",o:["الهند","الصين","إيران","تركيا"],a:1},
+  {q:"وحدة قياس قوة المحرك الكهربائية؟",o:["فولت","أمبير","واط","أوم"],a:2},
+  {q:"العالم الذي صاغ قوانين الحركة؟",o:["جاليليو","نيوتن","ماكسويل","بلانك"],a:1},
+  {q:"أسرع طائر؟",o:["العقاب","النسـر","الشاهين (الصقر الحر)","النعامة"],a:2},
+  {q:"نسبة الملوحة في المحيط تقريباً؟",o:["1‰","5‰","35‰","70‰"],a:2},
+  {q:"القارة التي لا يوجد بها زواحف محلية؟",o:["أوروبا","أنتاركتيكا","أوقيانوسيا","أمريكا الشمالية"],a:1},
+  {q:"أول من استخدم البارود في الحروب؟",o:["الأوروبيون","العرب","الصينيون","الفرس"],a:2},
+  {q:"العاصمة التاريخية لليابان قبل طوكيو؟",o:["أوساكا","كيوتو","هيروشيما","نارا"],a:1},
+  {q:"مكتشف البنسلين؟",o:["فليمنغ","باستور","كوخ","سالك"],a:0},
+  {q:"مقياس شدة الزلازل الحديث؟",o:["ريختر","مومنت زلزالي","ميركالي","بودانوف"],a:1},
+  {q:"أكبر قمر في المجموعة الشمسية؟",o:["غانيميد","تيتان","القمر","أوروبا"],a:0},
+  {q:"كم عدد محاور التماثل للدائرة؟",o:["لا نهائي","2","1","4"],a:0},
+  {q:"أقدم جامعة مستمرة بالعالم؟",o:["الأزهر","بولونيا","القرويين","أكسفورد"],a:2},
+  {q:"أكبر شجرة من حيث الكتلة؟",o:["سيكويا عملاقة","بلوط","أرز","باوباب"],a:0},
+  {q:"عالم وضع معادلة الكتلة والطاقة؟",o:["نيوتن","أينشتاين","فاراداي","بلانك"],a:1},
+  {q:"المعدن السائل عند درجة الغرفة؟",o:["الزئبق","الصوديوم","السيزيوم","الغاليوم"],a:0},
+  {q:"لغة برمجة لتطبيقات iOS حديثاً؟",o:["جافا","سويفت","كوتلن","Dart"],a:1},
+  {q:"أطول نهر في العالم؟",o:["الأمازون","النيل","اليانغتسي","الكونغو"],a:1},
+  {q:"العنصر الأساسي في الفولاذ؟",o:["حديد+كربون","نحاس","ألمنيوم","تيتانيوم"],a:0},
+  {q:"أول دولة استعملت الطباعة المتحركة؟",o:["الصين","ألمانيا","كوريا","إيطاليا"],a:0},
+  {q:"سرعة الضوء كم تقريباً كم/ث؟",o:["150 ألف","200 ألف","300 ألف","380 ألف"],a:2},
+  {q:"جهاز يقيس الضغط الجوي؟",o:["باروميتر","فولتميتر","أميتر","أومتر"],a:0},
+  {q:"مدينة التلال السبع؟",o:["روما","أثينا","إسطنبول","لشبونة"],a:0},
+  {q:"العنصر الذي عدده الذري 1؟",o:["هيدروجين","هيليوم","ليثيوم","أكسجين"],a:0},
+  {q:"أول من ترجم كتاب المجسطي للعربية؟",o:["ابن سينا","حنين بن إسحاق","الخوارزمي","البتاني"],a:1},
+  {q:"أعمق نقطة معروفة في المحيطات؟",o:["الخندق الأطلسي","خندق ماريانا","خندق تونغا","خندق بورتوريكو"],a:1},
+  {q:"الغاز الأكثر في الغلاف الجوي؟",o:["الأكسجين","ثاني أكسيد الكربون","الآرجون","النيتروجين"],a:3},
+  {q:"من ابتكر الجبر بصورته المبكرة؟",o:["فيثاغورس","الخوارزمي","البتاني","ابن الهيثم"],a:1},
+  {q:"أكبر قارة مساحة؟",o:["إفريقيا","آسيا","أمريكا الشمالية","أوروبا"],a:1},
+  {q:"مقياس شدة الأعاصير المدارية؟",o:["بوفورت","سافير-سمبسون","ريختر","ميركالي"],a:1},
+  {q:"وحدة الطاقة في النظام الدولي؟",o:["نيوتن","جول","وات","فولت"],a:1},
+  {q:"عدد أضلاع المثمن؟",o:["6","7","8","9"],a:2},
+  {q:"المعمار الذي صمم قبة آياصوفيا (الترميم العثماني)؟",o:["سنان","ميمار خير الدين","بابا شاكر","بهزاد"],a:1},
+  {q:"أكبر بركان نشط (كتلة) على الأرض؟",o:["إتنا","كيلوايا","مونا لوا","فوجي"],a:2},
+  {q:"أداة قياس شدة الصوت؟",o:["الديسيبل","الهرتز","الكانديلا","النيوتن"],a:0}
+]; // 50
+
+let idx=0, score=0, wrong=0, answered=false;
+const timeEl = document.getElementById('time');
+const wrongEl= document.getElementById('wrong');
+const scoreEl= document.getElementById('score');
+const idxEl  = document.getElementById('idx');
+const optsEl = document.getElementById('opts');
+const qEl    = document.getElementById('qtext');
+const nextBtn= document.getElementById('nextBtn');
+const result = document.getElementById('result');
+
+function render(){
+  idxEl.textContent = (idx+1)+'/50';
+  qEl.textContent = questions[idx].q;
+  optsEl.innerHTML='';
+  questions[idx].o.forEach((t,i)=>{
+    const b=document.createElement('button');
+    b.textContent=t;
+    b.onclick=()=>choose(i,b);
+    optsEl.appendChild(b);
+  });
+  nextBtn.classList.add('disabled');
+  answered=false;
+}
+function choose(i,btn){
+  if(answered) return;
+  answered=true;
+  const correct = questions[idx].a;
+  [...optsEl.children].forEach((b,j)=>{
+    if(j===correct) b.classList.add('correct');
+    if(j===i && i!==correct) b.classList.add('wrong');
+    b.style.pointerEvents='none';
+  });
+  if(i===correct){ score++; scoreEl.textContent=score; }
+  else{ wrong++; wrongEl.textContent=wrong; if(wrong>=3){ end(false,'❌ وصلت لـ 3 أخطاء'); return; } }
+  nextBtn.classList.remove('disabled');
+}
+function nextQ(){
+  if(nextBtn.classList.contains('disabled')) return;
+  idx++;
+  if(idx>=questions.length){ end(true,'🎉 أنهيت كل الأسئلة'); return; }
+  render();
+}
+function quit(){ end(false,'تم الخروج'); }
+
+let total=45*60; // 45 دقيقة
+const timer = setInterval(()=>{
+  total--;
+  if(total<=0){ clearInterval(timer); end(false,'انتهى الوقت'); }
+  const m = String(Math.floor(total/60)).padStart(2,'0');
+  const s = String(total%60).padStart(2,'0');
+  timeEl.textContent=`${m}:${s}`;
+},1000);
+
+function end(finished,msg){
+  clearInterval(timer);
+  [...document.querySelectorAll('button')].forEach(b=>b.disabled=true);
+  const ok = finished && wrong<=2;
+  result.innerHTML='';
+  const box=document.createElement('div');
+  box.className = ok? 'win':'lose';
+  box.textContent = msg + (ok? ' — ✅ فوز بشروط أقل من 3 أخطاء':' — ❌ خسرت');
+  result.appendChild(box);
+
+  // حفظ النتيجة وحساب الجوائز (أول 5 فقط)
+  const players = JSON.parse(localStorage.getItem('players')||'[]');
+  const i = players.findIndex(p=>p.phone===phone);
+  if(i!==-1){
+    players[i].score=score;
+    players[i].wrong=wrong;
+    players[i].finished=true;
+    players[i].win = ok;
+    localStorage.setItem('players',JSON.stringify(players));
+  }
+
+  if(ok){
+    // winners
+    const winners = JSON.parse(localStorage.getItem('winners')||'[]');
+    if(winners.length<5 && !winners.find(w=>w.phone===phone)){
+      const wrap=document.createElement('div');
+      wrap.className='win';
+      wrap.innerHTML = `<div style="margin-bottom:8px">🎁 مبروك! من فضلك أدخل رقم الكاش لاستلام جائزتك</div>
+        <input id="prizePhone" placeholder="رقم الكاش لاستلام الجائزة" />
+        <button class="save" onclick="savePrize()">إرسال</button>`;
+      result.appendChild(wrap);
+    }else{
+      const info=document.createElement('div');
+      info.className='win';
+      info.textContent='تم اكتمال عدد الفائزين (5). شكراً لمشاركتك!';
+      result.appendChild(info);
+    }
+  }else{
+    const back=document.createElement('div');
+    back.className='lose';
+    back.innerHTML='<div>تقدر تحاول مرة تانية لاحقاً.</div>';
+    result.appendChild(back);
+  }
+}
+
+function savePrize(){
+  const v = (document.getElementById('prizePhone')||{}).value?.trim();
+  if(!v){ alert('اكتب رقم الكاش'); return; }
+  const players = JSON.parse(localStorage.getItem('players')||'[]');
+  const i = players.findIndex(p=>p.phone===phone);
+  if(i!==-1){ players[i].prize=v; localStorage.setItem('players',JSON.stringify(players)); }
+  const winners = JSON.parse(localStorage.getItem('winners')||'[]');
+  if(!winners.find(w=>w.phone===phone) && winners.length<5){
+    winners.push({phone,prize:v,time:Date.now()});
+    localStorage.setItem('winners',JSON.stringify(winners));
+    alert('✅ تم تسجيل رقم الكاش للجائزة');
+  }else{
+    alert('تم الوصول للحد 5 فائزين بالفعل');
+  }
+}
+
+render();
+</script>
+</body>
+</html>

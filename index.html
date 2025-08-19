@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>تسجيل الدخول</title>
+<style>
+  body{margin:0;font-family:Tahoma,Arial;background:linear-gradient(135deg,#0ea5e9,#22c55e);min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .card{width:360px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:24px}
+  h1{margin:0 0 6px}
+  p{margin:0 0 18px;color:#555}
+  label{font-weight:bold;margin:10px 0 6px;display:block}
+  input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px}
+  button{width:100%;padding:12px;margin-top:16px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+  .muted{font-size:13px;color:#666;margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎮 تسجيل اللاعب</h1>
+    <p>اكتب اسمك ورقم موبايلك للمتابعة</p>
+    <label>الاسم</label>
+    <input id="name" placeholder="اكتب اسمك" />
+    <label>رقم الهاتف</label>
+    <input id="phone" placeholder="مثال: 010xxxxxxxx" />
+    <button onclick="start()">التالي</button>
+    <div class="muted">ستنتقل لخطوة الدفع (35 جنيه)</div>
+  </div>
+
+<script>
+function start(){
+  const name  = document.getElementById('name').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  if(!name || !phone){ alert('من فضلك اكتب الاسم ورقم الهاتف'); return; }
+  // سجل/حدّث اللاعب
+  const players = JSON.parse(localStorage.getItem('players')||'[]');
+  let idx = players.findIndex(p=>p.phone===phone);
+  if(idx===-1){
+    players.push({name,phone,payment:null,approved:false,score:0,wrong:0,finished:false,prize:null});
+  }else{
+    players[idx].name=name;
+  }
+  localStorage.setItem('players',JSON.stringify(players));
+  localStorage.setItem('currentPhone',phone);
+  location.href='pay.html';
+}
+</script>
+</body>
+</html>
